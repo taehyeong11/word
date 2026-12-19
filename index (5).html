@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영단어 암기 프로그램</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f7f7f8;--panel:#fff;--sidebar:#202123;--text:#202123;--muted:#777;--line:#e5e5e5;--accent:#2563eb;--soft:#eef2ff;--good:#15803d;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh}.sidebar{width:255px;background:var(--sidebar);color:#f5f5f5;padding:18px 12px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.brand{font-size:17px;font-weight:700;padding:8px 10px 18px;line-height:1.45}.navbtn{border:0;background:transparent;color:#eee;text-align:left;padding:12px;border-radius:9px;display:flex;gap:11px;align-items:center}.navbtn:hover,.navbtn.active{background:#343541}.navbtn .ico{width:20px;text-align:center}.sidebar-note{margin-top:auto;color:#aaa;font-size:12px;padding:12px;line-height:1.6}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}.topbar{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;background:rgba(255,255,255,.8);gap:12px}.topbar strong{font-size:15px}.menu-toggle{display:none;border:0;background:none;font-size:22px}
+.content{width:min(900px,100%);margin:0 auto;padding:38px 28px 60px}.hero{text-align:center;padding:45px 15px 32px}.hero .logo{font-size:38px;margin-bottom:14px}.hero h1{font-size:30px;margin:0 0 12px}.hero p{color:var(--muted);margin:0;line-height:1.7}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 30px}.quick{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;text-align:left;min-height:115px}.quick:hover{border-color:#b7c7f8;box-shadow:0 4px 18px #0000000a}.quick .qico{font-size:23px}.quick h3{font-size:16px;margin:10px 0 5px}.quick p{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;margin:14px 0}.card h2{font-size:19px;margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.btn{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 14px;color:var(--text)}.btn:hover{background:#f4f4f5}.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.btn.primary:hover{background:#1d4ed8}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.danger{color:var(--bad)}input[type=text],input[type=number],select{border:1px solid #d6d6d6;border-radius:9px;padding:11px 12px;background:white;min-width:0}input:focus,select:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+.filebox{border:2px dashed #c8c8c8;border-radius:13px;padding:26px;text-align:center;background:#fafafa}.filebox input{max-width:100%;margin-top:12px}.tablewrap{overflow:auto;margin-top:14px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;white-space:nowrap}th{background:#f7f7f8;font-weight:600}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#f8f9fb;border-radius:12px;padding:16px}.stat b{font-size:25px;display:block;margin-bottom:4px}.stat span{font-size:12px;color:var(--muted)}
+.page-title{font-size:25px;margin:4px 0 8px}.page-desc{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 24px}
+.quiz-shell{max-width:680px;margin:10px auto}.progress{height:7px;background:#e8e8e8;border-radius:99px;overflow:hidden;margin:16px 0 24px}.progress>div{height:100%;background:var(--accent);transition:width .2s}
+.question-card{background:white;border:1px solid var(--line);border-radius:18px;padding:30px 25px;text-align:center}.q-label{font-size:13px;color:var(--muted);margin-bottom:14px}.prompt{font-size:30px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;margin:10px 0 24px}.answer-input{width:100%;font-size:18px;padding:15px!important;text-align:center}.feedback{min-height:28px;margin:12px 0;font-size:14px;font-weight:600}.feedback.good{color:var(--good)}.feedback.bad{color:var(--bad)}.hint{font-size:12px;color:var(--muted);margin-top:10px}.hidden{display:none!important}.tag{display:inline-block;background:#f1f5f9;padding:5px 9px;border-radius:20px;font-size:12px;color:#475569}.word-list{display:flex;flex-direction:column;gap:8px}.word-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px}.word-row .word{font-weight:700}.notice{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:13px;border-radius:10px;font-size:13px;line-height:1.6}
+.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.edit-grid label{display:flex;flex-direction:column;gap:6px}.empty{text-align:center;padding:45px 15px;color:var(--muted)}.empty .big{font-size:34px;margin-bottom:10px}
+@media(max-width:760px){.sidebar{position:fixed;z-index:5;left:-270px;top:0;bottom:0;transition:left .2s;box-shadow:5px 0 20px #0002}.sidebar.open{left:0}.menu-toggle{display:block}.content{padding:24px 16px 45px}.topbar{padding:0 15px}.hero{padding:30px 8px 22px}.hero h1{font-size:25px}.quick-grid{grid-template-columns:1fr}.statgrid{grid-template-columns:repeat(3,1fr)}.stat{padding:12px}.stat b{font-size:21px}.question-card{padding:25px 16px}.prompt{font-size:25px}.edit-grid{grid-template-columns:1fr}}
+.exam-card{padding:12px}.exam-table{min-width:760px;table-layout:fixed}.exam-table th,.exam-table td{white-space:normal;vertical-align:middle;overflow-wrap:anywhere}.exam-table th:first-child{width:48px}.exam-table th{text-align:center}.exam-table td:first-child{text-align:center;color:var(--muted)}.exam-field{display:flex;flex-direction:column;gap:4px;margin:5px 0}.exam-field input{width:100%;padding:9px 7px;font-size:14px}.exam-hint{font-family:monospace;font-size:14px;letter-spacing:1px;overflow-wrap:anywhere}.fixed-answer{color:var(--good)}.exam-field input.exam-wrong{border-color:var(--bad);background:#fff1f2}.content:has(.exam-table){width:min(1400px,100%)}
+
+/* V5: larger, high-contrast exam typography */
+.cloud-status{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 12px;font-size:12px;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#334155}
+input[type=password]{border:1px solid #d6d6d6;border-radius:9px;padding:11px 12px;background:white;min-width:0}
+.exam-card{padding:16px}.exam-table{min-width:1040px;font-size:18px;line-height:1.55;color:#16181d}.exam-table th{font-size:16px;background:#e8edf4;color:#182334;font-weight:700}.exam-table td,.exam-table th{padding:13px 10px;border:1px solid #d5dbe3}.exam-table tbody tr:nth-child(even){background:#f8fafc}.exam-table td:first-child{font-size:15px;color:#475569}.exam-table th:first-child{width:52px}.exam-field{gap:6px;margin:6px 0}.exam-field input{font-size:17px;min-height:46px;padding:10px 8px;border-color:#9ca8b8;color:#111827}.exam-field input::placeholder{font-size:13px;color:#64748b}.exam-hint{font-size:18px;font-weight:600;letter-spacing:.7px;color:#24354a}.fixed-answer{font-weight:600}.exam-table td:nth-child(5){border-left:2px solid #94a3b8}.content:has(.exam-table){width:min(1600px,100%);padding-left:18px;padding-right:18px}.exam-table td:nth-child(2),.exam-table td:nth-child(3){font-weight:600}.exam-table td:nth-child(2) input,.exam-table td:nth-child(3) input{font-weight:400}
+/* PDF / paper exam: independent of the interactive screen. */
+#printExam{display:none}
+@page{size:A4 landscape;margin:12mm 12mm 13mm}
+@media print{
+  html,body{background:white!important;color:#111!important;margin:0!important;padding:0!important;font-family:Arial,"Malgun Gothic","Noto Sans KR",sans-serif}
+  body.printing-exam .app{display:none!important}
+  body.printing-exam #printExam{display:block!important;width:100%;font-size:12pt;line-height:1.45}
+  .paper-heading{margin:0 0 4mm;break-inside:avoid}
+  .paper-heading h1{font-size:22pt;letter-spacing:-.4pt;margin:0 0 2mm}
+  .paper-meta{font-size:11pt;margin:0 0 2mm;display:flex;justify-content:space-between;gap:4mm}
+  .paper-note{font-size:10pt;margin:0 0 3mm;color:#333}
+  .paper-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12pt}
+  .paper-table thead{display:table-header-group}
+  .paper-table tr{break-inside:avoid;page-break-inside:avoid}
+  .paper-table th,.paper-table td{border:.8pt solid #444;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;padding:2.6mm 2mm;color:#111}
+  .paper-table th{text-align:center;background:#f0f0f0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:1.6mm 2mm}
+  .paper-table td:first-child{text-align:center}
+  .paper-field{min-height:11mm;display:flex;flex-direction:column;justify-content:flex-end;gap:1mm;margin:1mm 0}
+  .paper-hint{font-size:12pt;font-weight:600;letter-spacing:.3pt;overflow-wrap:anywhere}
+  .paper-line{border-bottom:.65pt solid #444;display:block;min-height:6mm;width:100%}
+  .paper-given{white-space:pre-wrap;font-weight:600}
+  .paper-na{color:#777;text-align:center;display:block}
+}
+.site-footer{margin-top:auto;padding:18px 16px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2px}
+@media print{.site-footer{display:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">📘 영단어 암기 프로그램</div>
+  <button class="navbtn active" data-page="home"><span class="ico">⌂</span> 홈</button>
+  <button class="navbtn" data-page="quiz"><span class="ico">✎</span> 단어 시험</button>
+  <button class="navbtn" data-page="words"><span class="ico">▤</span> 내 단어장</button>
+  <button class="navbtn" data-page="import"><span class="ico">⇧</span> 엑셀 단어장 가져오기</button>
+  <button class="navbtn" data-page="stats"><span class="ico">▥</span> 학습 기록</button>
+  <button class="navbtn" data-page="cloud"><span class="ico">☁</span> 클라우드 동기화</button>
+  <div class="sidebar-note">개인용 학습 공간<br>로컬 저장 + 선택적 클라우드 동기화</div>
+</aside>
+<main class="main">
+  <header class="topbar"><button class="menu-toggle" id="menuToggle">☰</button><strong id="topTitle">홈</strong><button type="button" class="cloud-status" id="cloudStatus" onclick="go('cloud')" style="margin-left:auto">로컬 저장</button></header>
+  <section class="content" id="view"></section>
+  <footer class="site-footer">made by Taehyeong Kim Lab</footer>
+</main>
+</div>
+<section id="printExam" aria-hidden="true"></section>
+<script>
+const STORE_KEY='vocab_memory_v1';
+const initial={words:[],history:[],settings:{shuffle:true}};
+let db=load();
+function load(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+  const words=Array.isArray(saved.words)?saved.words:[];
+  words.forEach(w=>{w.id=typeof w.id==='string'&&/^[A-Za-z0-9_-]+$/.test(w.id)?w.id:uid();w.synonyms=Array.isArray(w.synonyms)?w.synonyms:[];w.antonym=w.antonym||'';w.antonymMeaning=w.antonymMeaning||'';w.day=w.day||'';});
+  return {...initial,...saved,words,history:Array.isArray(saved.history)?saved.history:[],settings:{...initial.settings,...(saved.settings||{})}};
+ }catch(e){return {words:[],history:[],settings:{shuffle:true}}}
+}
+// Cloud connection settings remain on this browser; the secret is never embedded in the public HTML.
+const CLOUD_KEY='vocab_cloud_v1', BACKUP_KEY='vocab_cloud_backup_v1';
+let cloud=loadCloud(), cloudBusy=false, cloudTimer=null, cloudMessage='', cloudSeq=0;
+function loadCloud(){try{const c=JSON.parse(localStorage.getItem(CLOUD_KEY)||'null');return c&&c.url&&c.key?{url:c.url,key:c.key,revision:c.revision??null,dirty:!!c.dirty,updatedAt:c.updatedAt||''}:null}catch(_){return null}}
+function persistCloud(){try{if(cloud)localStorage.setItem(CLOUD_KEY,JSON.stringify(cloud));else localStorage.removeItem(CLOUD_KEY);return true}catch(_){return false}}
+function localSave(){try{localStorage.setItem(STORE_KEY,JSON.stringify(db));return true}catch(e){console.error('로컬 저장 실패:',e);return false}}
+function save(){const ok=localSave();cloudSeq++;if(cloud){cloud.dirty=true;const cfg= persistCloud();if(!ok||!cfg)alert('브라우저 저장 공간이 부족합니다. 페이지를 닫기 전에 클라우드 동기화를 확인하세요.');setCloudMessage('동기화 대기 중');scheduleSync()}else if(!ok)alert('브라우저 저장에 실패했습니다. 저장 공간을 확인하세요.');return ok}
+function setCloudMessage(msg){cloudMessage=msg;const el=document.querySelector('#cloudStatus');if(el){el.textContent=msg|| (cloud?'연결됨':'로컬 저장');el.title=el.textContent}const detail=document.querySelector('#cloudDetail');if(detail)detail.textContent=msg|| (cloud?'연결됨':'아직 연결되지 않았습니다.');const when=document.querySelector('#cloudWhen');if(when)when.textContent=cloud?.updatedAt?new Date(cloud.updatedAt).toLocaleString('ko-KR'):'아직 없음';}
+function validUrl(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='script.google.com'&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)&&!u.search&&!u.hash}catch(_){return false}}
+function validCloudData(d){return !!d&&Array.isArray(d.words)&&Array.isArray(d.history)&&d.settings&&typeof d.settings==='object'&&d.words.every(w=>w&&typeof w.id==='string'&&/^[A-Za-z0-9_-]+$/.test(w.id)&&['day','word','meaning','antonym','antonymMeaning'].every(k=>typeof w[k]==='string')&&Array.isArray(w.synonyms)&&w.synonyms.every(v=>typeof v==='string'))&&d.history.every(h=>h&&typeof h.wordId==='string'&&typeof h.word==='string'&&typeof h.correct==='boolean')}
+function backupLocal(){try{localStorage.setItem(BACKUP_KEY,JSON.stringify(db));return true}catch(_){return false}}
+function downloadBackup(data=db){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vocab-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function applyRemote(res){if(!validCloudData(res.data))throw new Error('클라우드 데이터 형식이 잘못되었습니다.');if(!backupLocal())throw new Error('로컬 백업 저장에 실패했습니다. JSON 백업을 먼저 다운로드하고 저장 공간을 확보하세요.');const previous=db;db=res.data;if(!localSave()){db=previous;throw new Error('로컬 저장 공간이 부족합니다.')}cloud.revision=res.revision;cloud.updatedAt=res.updatedAt;cloud.dirty=false;persistCloud();}
+async function api(c,action,extra={}){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),45000);try{const response=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({key:c.key,action,...extra}),redirect:'follow',credentials:'omit',signal:ctl.signal});if(!response.ok)throw new Error('HTTP '+response.status);const result=await response.json();if(!result.ok){const err=new Error(result.message||'서버 오류');err.code=result.code;throw err}return result}catch(e){if(e.name==='AbortError')throw new Error('서버 응답 시간 초과');if(e instanceof TypeError||e instanceof SyntaxError)throw new Error('서버 연결 실패: /exec 주소, 웹 앱 공개 범위, 배포 및 인터넷 연결을 확인하세요.');throw e}finally{clearTimeout(t)}}
+function scheduleSync(){clearTimeout(cloudTimer);if(cloud&&!cloudBusy)cloudTimer=setTimeout(()=>syncCloud(),650)}
+function cloudButtons(){document.querySelectorAll('[data-cloud-action]').forEach(b=>b.disabled=cloudBusy)}
+async function syncCloud({pull=false,overwrite=false}={}){
+ if(!cloud||cloudBusy)return;
+ if((pull||overwrite)&&quiz){alert('진행 중인 시험을 종료한 뒤 동기화하세요.');return;}
+ cloudBusy=true;cloudButtons();clearTimeout(cloudTimer);const seq=cloudSeq;let repeat=false;setCloudMessage('동기화 중…');
+ try{
+  if(cloud.dirty||overwrite){
+   if(pull){const res=await api(cloud,'read');if(!res.data)throw new Error('클라우드에 저장된 데이터가 없습니다.');if(seq!==cloudSeq||quiz||!['home','cloud'].includes(page))throw new Error('작업 중 화면이나 데이터가 변경되었습니다. 다시 시도하세요.');applyRemote(res);if(page==='cloud'||page==='home')render();}
+   else{let revision=cloud.revision;if(overwrite){const r=await api(cloud,'read');revision=r.revision;}const snapshot=JSON.parse(JSON.stringify(db));const sendSeq=cloudSeq;const res=await api(cloud,'write',{revision,data:snapshot});cloud.revision=res.revision;cloud.updatedAt=res.updatedAt;cloud.dirty=cloudSeq!==sendSeq;repeat=cloud.dirty;persistCloud();}
+  }else{
+   const res=await api(cloud,'read');if(seq!==cloudSeq){repeat=true;throw new Error('새 로컬 변경사항을 저장합니다.');}if(quiz||(page!=='home'&&page!=='cloud'))throw new Error('현재 작업을 보호하기 위해 불러오기를 건너뛰었습니다. 홈에서 다시 동기화하세요.');
+   if(res.revision!==cloud.revision){if(!res.data)throw new Error('클라우드 저장소가 비어 있습니다. 설정에서 현재 데이터를 올려 주세요.');applyRemote(res);if(page==='home'||page==='cloud')render();}
+  }
+  setCloudMessage(cloud.dirty?'추가 변경사항 저장 대기 중':'동기화 완료');
+ }catch(e){setCloudMessage(e.code==='CONFLICT'?'충돌: 설정에서 저장할 데이터를 선택하세요.':e.message);if(e.code==='CONFLICT'&&page==='cloud')render();}
+ finally{cloudBusy=false;cloudButtons();if(repeat)scheduleSync();}
+}
+async function connectCloud(){
+ if(cloudBusy||quiz)return;const url=$('#cloudUrl').value.trim(),key=$('#cloudKey').value.trim();if(!validUrl(url)){alert('Google Apps Script 웹 앱의 /exec 주소를 입력하세요.');return;}if(!key){alert('setup 실행 로그의 비밀키를 입력하세요.');return;}
+ const next={url,key,revision:null,dirty:false,updatedAt:''};const seq=cloudSeq;cloudBusy=true;cloudButtons();setCloudMessage('연결 확인 중…');let upload=false;
+ try{const res=await api(next,'read');if(seq!==cloudSeq||page!=='cloud'||quiz)throw new Error('연결 도중 화면이나 데이터가 변경되었습니다. 다시 연결하세요.');
+  if(res.data){if(!validCloudData(res.data))throw new Error('서버 데이터 형식이 잘못되었습니다.');if((db.words.length||db.history.length)&&!confirm('클라우드에 저장된 단어장과 기록을 불러옵니다. 현재 기기 데이터는 로컬 백업으로 남기고 교체합니다. 계속할까요?')){setCloudMessage('연결 취소됨');return;}const old=cloud;cloud=next;try{applyRemote(res)}catch(e){cloud=old;throw e}}
+  else{if(!confirm('클라우드 저장소가 비어 있습니다. 현재 기기의 단어장과 학습 기록을 처음으로 업로드할까요?')){setCloudMessage('연결 취소됨');return;}cloud=next;cloud.dirty=true;upload=true;}
+  if(!persistCloud())throw new Error('연결 설정을 브라우저에 저장하지 못했습니다.');render();setCloudMessage(upload?'최초 업로드 대기 중':'연결 및 불러오기 완료');
+ }catch(e){setCloudMessage(e.message)}finally{cloudBusy=false;cloudButtons();if(upload)scheduleSync();}
+}
+function cloudPage(){
+ $('#view').innerHTML=`<h1 class="page-title">클라우드 동기화</h1><p class="page-desc">Google 스프레드시트는 단어장과 학습 기록을 저장하는 용도로만 사용합니다.</p><div class="card"><h2>연결 설정</h2><p class="small muted">각 기기에서 같은 웹 앱 주소와 비밀키를 한 번 입력하세요. 공개 GitHub 코드에는 비밀키를 넣지 않습니다.</p><form id="cloudForm" class="edit-grid"><label style="grid-column:1/-1">웹 앱 URL (/exec)<input id="cloudUrl" type="text" autocomplete="off" required placeholder="https://script.google.com/macros/s/.../exec" value="${esc(cloud?.url||'')}"></label><label style="grid-column:1/-1">비밀키<input id="cloudKey" type="password" autocomplete="off" required placeholder="setup 실행 로그에 표시된 비밀키" value="${esc(cloud?.key||'')}"></label><div class="row" style="grid-column:1/-1"><button class="btn primary" type="submit" data-cloud-action>연결 및 초기 동기화</button>${cloud?'<button class="btn" type="button" id="disconnectCloud" data-cloud-action>연결 해제</button>':''}</div></form></div><div class="card"><h2>저장 상태</h2><p id="cloudDetail" class="notice"></p><p class="small muted">마지막 클라우드 수정 시각: <span id="cloudWhen"></span></p>${cloud?'<div class="row"><button class="btn primary" id="syncNow" data-cloud-action>지금 동기화</button><button class="btn" id="pullCloud" data-cloud-action>클라우드 데이터 불러오기</button><button class="btn danger" id="pushCloud" data-cloud-action>현재 기기 데이터로 덮어쓰기</button></div><p class="small muted">충돌 시 자동으로 합치지 않습니다. 어느 기기의 데이터를 사용할지 선택하기 전에 JSON 백업을 내려받으세요.</p>':''}</div><div class="card"><h2>데이터 백업</h2><div class="row"><button class="btn" id="backupNow">현재 데이터 JSON 저장</button><button class="btn" id="backupOld">교체 전 로컬 백업 다운로드</button><label class="btn">JSON 백업 복원<input type="file" id="restoreBackup" accept=".json" style="display:none"></label></div><p class="small muted">백업에는 단어와 학습 기록만 들어가며 연결 비밀키는 포함하지 않습니다.</p></div>`;
+ $('#cloudForm').onsubmit=e=>{e.preventDefault();connectCloud()};if(cloud){$('#syncNow').onclick=()=>syncCloud();$('#pullCloud').onclick=()=>{if(confirm('현재 기기 데이터를 로컬 백업에 보관하고 클라우드 데이터로 교체할까요?'))syncCloud({pull:true})};$('#pushCloud').onclick=()=>{if(confirm('다른 기기의 변경사항을 잃을 수 있습니다. 현재 기기의 데이터로 클라우드를 덮어쓸까요?'))syncCloud({overwrite:true})};$('#disconnectCloud').onclick=()=>{if(confirm('이 기기에서만 연결을 해제합니다. 단어와 학습 기록은 남습니다. 계속할까요?')){clearTimeout(cloudTimer);cloud=null;persistCloud();render();setCloudMessage('로컬 저장 모드');}};}
+ $('#backupNow').onclick=()=>downloadBackup();$('#backupOld').onclick=()=>{try{const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');if(!b)alert('교체 전 백업이 없습니다.');else downloadBackup(b)}catch(_){alert('백업을 읽을 수 없습니다.')}};
+ $('#restoreBackup').onchange=async e=>{if(cloudBusy||quiz){alert('시험 및 동기화를 종료한 후 복원하세요.');return;}try{const f=e.target.files[0];if(!f)return;const d=JSON.parse(await f.text());if(!validCloudData(d))throw new Error('올바른 백업 파일이 아닙니다.');if(confirm('현재 단어장과 학습 기록을 백업 데이터로 교체할까요? 연결된 경우 클라우드에도 반영됩니다.')){if(!backupLocal())throw new Error('현재 데이터 백업에 실패했습니다.');db=d;save();render();}}catch(err){alert(err.message)}};setCloudMessage(cloudMessage);cloudButtons();
+}
+
+let page='home',quiz=null,importRows=[],editingWordId=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function go(p){page=p;document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#sidebar').classList.remove('open');$('#topTitle').textContent=({home:'홈',quiz:'단어 시험',words:'내 단어장',import:'엑셀 단어장 가져오기',stats:'학습 기록',cloud:'클라우드 동기화'})[p];render();if(p==='home'&&cloud&&!quiz)syncCloud()}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');
+function render(){if(page==='home')home();if(page==='import')importPage();if(page==='words')wordsPage();if(page==='stats')statsPage();if(page==='quiz')quizPage();if(page==='cloud')cloudPage();setCloudMessage(cloudMessage)}
+function home(){
+ const total=db.words.length,learned=new Set(db.history.map(h=>h.wordId)).size,attempts=db.history.length;
+ $('#view').innerHTML=`<div class="hero"><div class="logo">📘</div><h1>영단어 암기 프로그램</h1><p>단어를 익히고, 반복해서 확인하고, 나만의 학습 기록을 쌓아 보세요.</p></div>
+ <div class="quick-grid">
+ <button class="quick" onclick="go('quiz')"><div class="qico">✎</div><h3>단어 시험 시작</h3><p>무작위 순서로 단어를 풀고 틀린 문제는 정답을 입력할 때까지 반복합니다.</p></button>
+ <button class="quick" onclick="go('import')"><div class="qico">⇧</div><h3>엑셀 단어장 가져오기</h3><p>내 엑셀 파일을 불러와 학습할 단어장을 구성합니다.</p></button>
+ <button class="quick" onclick="go('words')"><div class="qico">▤</div><h3>내 단어장</h3><p>가져온 단어를 확인하고 단어장 데이터를 관리합니다.</p></button>
+ <button class="quick" onclick="go('stats')"><div class="qico">▥</div><h3>학습 기록</h3><p>누적 정답·오답과 시험 결과를 확인합니다.</p></button>
+ </div><div class="card"><h2>나의 학습 현황</h2><div class="statgrid"><div class="stat"><b>${total}</b><span>등록 단어</span></div><div class="stat"><b>${attempts}</b><span>누적 답안 제출</span></div><div class="stat"><b>${learned}</b><span>학습한 단어</span></div></div></div>
+ <div class="notice">💡 처음 사용한다면 먼저 <b>엑셀 단어장 가져오기</b>에서 단어 파일을 등록해 주세요.</div>`;
+}
+function normalizeHeader(h){return String(h||'').toLowerCase().replace(/\s/g,'').replace(/[()（）]/g,'')}
+function findCol(headers,keys,exclude=[]){const hs=headers.map(normalizeHeader);const ok=h=>!exclude.some(k=>h.includes(k));for(const k of keys){const i=hs.findIndex(h=>ok(h)&&h===k);if(i>=0)return i;}for(const k of keys){const i=hs.findIndex(h=>ok(h)&&h.includes(k));if(i>=0)return i;}return -1;}
+function splitItems(v){return String(v||'').split(/[;；,\n、]+/).map(x=>x.trim()).filter(Boolean)}
+function dayFromFilename(filename){
+ // 파일명 예: Day1.xlsx, Day 01.xlsx, day_2.xlsx, day-3_vocabulary.xlsx, 4일차.xlsx
+ const base=String(filename||'').replace(/\.[^.]+$/,'').trim();
+ let m=base.match(/day[\s_-]*0*(\d+)/i);
+ if(!m)m=base.match(/(?:^|[\s_-])0*(\d+)일차(?:$|[\s_-])/i);
+ if(!m)m=base.match(/^0*(\d+)$/);
+ return m?`Day ${Number(m[1])}`:'';
+}
+function parseAntonym(v){
+ // 지원 예: opposite: 반대말 / opposite(반대말) / opposite|반대말
+ const s=String(v||'').trim();if(!s)return {word:'',meaning:''};
+ let m=s.match(/^(.+?)\s*(?:[:：|｜]|\(([^()]*)\))\s*(.*)$/);
+ if(m){if(m[2]!==undefined)return {word:m[1].trim(),meaning:m[2].trim()};return {word:m[1].trim(),meaning:m[3].trim()}}
+ return {word:s,meaning:''};
+}
+function importPage(){
+ $('#view').innerHTML=`<h1 class="page-title">엑셀 단어장 가져오기</h1><p class="page-desc">엑셀 파일(.xlsx, .xls)을 불러와 단어장을 등록합니다. 원본 파일은 변경하지 않습니다.</p>
+ <div class="card"><h2>1. 파일 선택</h2><div class="filebox">📄<br><b>엑셀 파일을 선택해 주세요.</b><br><span class="muted small">첫 번째 시트의 첫 행을 열 제목으로 인식합니다.</span><br><input type="file" id="excelFile" accept=".xlsx,.xls"></div><div id="importStatus" class="small muted" style="margin-top:12px"></div></div>
+ <div class="card ${importRows.length?'':'hidden'}" id="previewCard"><h2>2. 가져올 데이터 미리보기</h2><div class="notice">열 이름은 자동으로 추정합니다. 반의어의 뜻은 별도 열 <b>반의어 뜻</b>에 넣거나, 반의어 셀에 <b>opposite: 반대말</b> 형식으로 입력해 주세요. 반의어가 있는 행은 반드시 반의어 뜻도 입력해야 시험에 응시할 수 있습니다.</div><div class="tablewrap" id="previewTable"></div><div class="row spread" style="margin-top:16px"><span class="muted small" id="previewCount"></span><button class="btn primary" id="saveImport">단어장에 저장</button></div></div>`;
+ $('#excelFile').onchange=readExcel;
+ if(importRows.length)showPreview();
+}
+function readExcel(e){
+ const file=e.target.files[0];if(!file)return;
+ if(!window.XLSX){$('#importStatus').textContent='엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';return}
+ const reader=new FileReader();reader.onload=ev=>{
+  try{const wb=XLSX.read(ev.target.result,{type:'array'});const sheet=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+   if(rows.length<2)throw new Error('제목 행과 단어 데이터가 필요합니다.');
+   const headers=rows[0].map(x=>String(x).trim());
+   const c={day:findCol(headers,['day','일차','회차']),word:findCol(headers,['표제어','영단어','단어','영어']),meaning:findCol(headers,['뜻','의미','해석','meaning'],['반의어','반대말','antonym','유의어','동의어']),syn:findCol(headers,['유의어','동의어','synonym']),ant:findCol(headers,['반의어','반대말','antonym'],['뜻','의미','meaning','해석']),antMeaning:findCol(headers,['반의어뜻','반의어의미','반대말뜻','반대말의미','antonymmeaning'])};
+   const filenameDay=dayFromFilename(file.name);
+   if(c.word<0||c.meaning<0)throw new Error('표제어와 뜻 열을 찾지 못했습니다. 열 제목에 "표제어"와 "뜻"을 포함해 주세요.');
+   importRows=rows.slice(1).filter(r=>String(r[c.word]||'').trim()).map((r,i)=>{
+    const parsed=parseAntonym(c.ant>=0?r[c.ant]:'');return {id:uid(),day:filenameDay||(c.day>=0?String(r[c.day]||'').trim():''),word:String(r[c.word]||'').trim(),meaning:String(r[c.meaning]||'').trim(),synonyms:c.syn>=0?splitItems(r[c.syn]):[],antonym:parsed.word,antonymMeaning:c.antMeaning>=0?(String(r[c.antMeaning]||'').trim()||parsed.meaning):parsed.meaning};
+   });
+   if(!importRows.length)throw new Error('가져올 단어가 없습니다.');
+   $('#importStatus').textContent=`${file.name} 분석 완료 · ${importRows.length}개 단어${filenameDay?` · 파일명을 ${filenameDay}로 인식해 모든 행의 Day에 적용했습니다`:''}`;showPreview();
+  }catch(err){$('#importStatus').textContent='가져오기 실패: '+err.message;importRows=[];$('#previewCard')?.classList.add('hidden')}
+ };reader.readAsArrayBuffer(file);
+}
+function showPreview(){
+ $('#previewCard').classList.remove('hidden');
+ $('#previewCount').textContent=`총 ${importRows.length}개 단어 · 아래 칸을 직접 수정한 뒤 저장할 수 있습니다.`;
+ $('#previewTable').innerHTML=`<table><thead><tr><th>Day</th><th>표제어</th><th>뜻</th><th>유의어</th><th>반의어</th><th>반의어 뜻</th></tr></thead><tbody>${importRows.map((w,i)=>`<tr>
+ <td><input type="text" data-i="${i}" data-field="day" value="${esc(w.day)}" style="width:90px"></td>
+ <td><input type="text" data-i="${i}" data-field="word" value="${esc(w.word)}" style="width:130px"></td>
+ <td><input type="text" data-i="${i}" data-field="meaning" value="${esc(w.meaning)}" style="width:160px"></td>
+ <td><input type="text" data-i="${i}" data-field="synonyms" value="${esc(w.synonyms.join(', '))}" style="width:150px"></td>
+ <td><input type="text" data-i="${i}" data-field="antonym" value="${esc(w.antonym)}" style="width:120px"></td>
+ <td><input type="text" data-i="${i}" data-field="antonymMeaning" value="${esc(w.antonymMeaning)}" style="width:150px"></td>
+ </tr>`).join('')}</tbody></table>`;
+ $('#saveImport').onclick=()=>{
+  document.querySelectorAll('#previewTable [data-i][data-field]').forEach(el=>{
+   const i=Number(el.dataset.i),field=el.dataset.field;if(!importRows[i])return;
+   importRows[i][field]=field==='synonyms'?splitItems(el.value):el.value.trim();
+  });
+  const valid=importRows.filter(w=>w.word&&w.meaning);
+  const key=w=>w.day.trim().toLowerCase()+'|'+w.word.trim().toLowerCase();
+  const existing=new Set(db.words.map(key));
+  const fresh=valid.filter(w=>{const k=key(w);if(existing.has(k))return false;existing.add(k);return true});
+  db.words.push(...fresh);save();
+  alert(`${fresh.length}개 단어를 저장했습니다.${valid.length-fresh.length?` 중복 ${valid.length-fresh.length}개는 제외했습니다.`:''}${importRows.length-valid.length?` 표제어나 뜻이 비어 있는 ${importRows.length-valid.length}개 행은 제외했습니다.`:''}`);
+  importRows=[];go('words');
+ };
+}
+function wordsPage(){
+ const editing=db.words.find(w=>w.id===editingWordId);
+ $('#view').innerHTML=`<h1 class="page-title">내 단어장</h1><p class="page-desc">가져온 단어를 사이트 안에서 직접 수정하거나 삭제할 수 있습니다.</p>
+ ${editing?`<div class="card"><h2>단어 수정</h2><form id="wordEditForm" class="edit-grid">
+ <label class="small">Day<input id="editDay" type="text" value="${esc(editing.day)}" style="width:100%"></label>
+ <label class="small">표제어<input id="editWord" type="text" value="${esc(editing.word)}" required style="width:100%"></label>
+ <label class="small">뜻<input id="editMeaning" type="text" value="${esc(editing.meaning)}" required style="width:100%"></label>
+ <label class="small">유의어 (쉼표로 구분)<input id="editSynonyms" type="text" value="${esc(editing.synonyms.join(', '))}" style="width:100%"></label>
+ <label class="small">반의어 영어<input id="editAntonym" type="text" value="${esc(editing.antonym)}" style="width:100%"></label>
+ <label class="small">반의어 뜻<input id="editAntonymMeaning" type="text" value="${esc(editing.antonymMeaning)}" style="width:100%"></label>
+ <div class="row" style="grid-column:1/-1"><button class="btn primary" type="submit">수정 내용 저장</button><button class="btn" type="button" id="cancelEdit">취소</button></div>
+ </form></div>`:''}
+ <div class="card"><div class="row spread"><b>등록된 단어 ${db.words.length}개</b><div class="row"><button class="btn" onclick="go('import')">엑셀 추가</button><button class="btn danger" onclick="clearWords()">전체 삭제</button></div></div>
+ <div class="word-list" style="margin-top:15px">${db.words.length?db.words.map(w=>`<div class="word-row"><div style="min-width:0"><div class="word">${esc(w.word)} <span class="muted" style="font-weight:400">— ${esc(w.meaning)}</span></div><div class="muted small">${esc(w.day||'Day 미지정')} · 유의어 ${w.synonyms.length}개 · ${w.antonym?'반의어 있음':'반의어 없음'}</div></div><div class="row"><button class="btn" onclick="startEditWord('${esc(w.id)}')">수정</button><button class="btn danger" onclick="deleteWord('${esc(w.id)}')">삭제</button></div></div>`).join(''):'<div class="empty"><div class="big">📚</div>아직 등록된 단어가 없습니다.</div>'}</div></div>`;
+ const form=$('#wordEditForm');if(form)form.onsubmit=saveWordEdit;
+ const cancel=$('#cancelEdit');if(cancel)cancel.onclick=()=>{editingWordId=null;render()};
+}
+function startEditWord(id){editingWordId=id;render()}
+function saveWordEdit(e){
+ e.preventDefault();const w=db.words.find(x=>x.id===editingWordId);if(!w)return;
+ w.day=$('#editDay').value.trim();w.word=$('#editWord').value.trim();w.meaning=$('#editMeaning').value.trim();w.synonyms=splitItems($('#editSynonyms').value);w.antonym=$('#editAntonym').value.trim();w.antonymMeaning=$('#editAntonymMeaning').value.trim();
+ save();editingWordId=null;render();
+}
+function deleteWord(id){const w=db.words.find(x=>x.id===id);if(!w)return;if(confirm(`\"${w.word}\" 단어를 삭제할까요?`)){db.words=db.words.filter(x=>x.id!==id);if(editingWordId===id)editingWordId=null;save();render()}}
+function clearWords(){if(confirm('단어장을 모두 삭제할까요? 학습 기록은 유지됩니다.')){db.words=[];save();render()}}
+function statsPage(){
+ const h=db.history,correct=h.filter(x=>x.correct).length,wrong=h.length-correct,rate=h.length?Math.round(correct/h.length*100):0;
+ const byWord=Object.create(null);h.forEach(x=>{byWord[x.wordId]??={word:x.word,correct:0,wrong:0};byWord[x.wordId][x.correct?'correct':'wrong']++});
+ const weak=Object.values(byWord).sort((a,b)=>b.wrong-a.wrong).slice(0,10);
+ $('#view').innerHTML=`<h1 class="page-title">학습 기록</h1><p class="page-desc">저장된 누적 학습 기록을 확인합니다. 클라우드 연결 시 여러 기기에서 공유됩니다.</p><div class="card"><h2>누적 학습 현황</h2><div class="statgrid"><div class="stat"><b>${h.length}</b><span>답안 제출</span></div><div class="stat"><b>${correct}</b><span>정답 제출</span></div><div class="stat"><b>${rate}%</b><span>정답률</span></div></div></div><div class="card"><h2>오답이 많았던 단어</h2>${weak.length?`<div class="word-list">${weak.map(w=>`<div class="word-row"><b>${esc(w.word)}</b><span class="small muted">정답 ${w.correct}회 · 오답 ${w.wrong}회</span></div>`).join('')}</div>`:'<div class="empty">아직 학습 기록이 없습니다.</div>'}</div><div class="row"><button class="btn danger" onclick="clearHistory()">학습 기록 초기화</button></div>`;
+}
+function clearHistory(){if(confirm('학습 기록을 모두 초기화할까요?')){db.history=[];save();render()}}
+function mask(s){return [...String(s||'')].map((c,i)=>i===0||c===' '?c:'_').join('')}
+function uid(){return 'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function normalizeAnswer(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[.,!?;:，。！？]/g,'')}
+function isCorrect(q,a){return normalizeAnswer(a)!==''&&String(q.answer).split(/[;；/／]+/).map(normalizeAnswer).includes(normalizeAnswer(a))}
+function makeQuestions(day=''){
+ const rows=db.words.filter(w=>!day||w.day===day).map(w=>{
+ const en=Math.random()<.5;
+ const fields=[{key:'main',kind:'meaning',label:en?'한국어 뜻':'표제어',answer:en?w.meaning:w.word,prompt:''}];
+ (w.synonyms||[]).forEach((v,i)=>fields.push({key:'syn'+i,kind:'synonym',label:'유의어',answer:v,prompt:mask(v)}));
+ if(w.antonym){fields.push({key:'ant',kind:'antonym',label:'반의어 철자',answer:w.antonym,prompt:mask(w.antonym)});fields.push({key:'antMeaning',kind:'antonym',label:'반의어 뜻',answer:w.antonymMeaning,prompt:''});}
+ return {wordId:w.id,word:w.word,day:w.day,en,prompt:en?w.word:w.meaning,fields};
+ });
+ if(db.settings.shuffle)for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}return rows;
+}
+function startQuiz(){go('quiz')}
+function quizPage(){
+ if(!quiz){$('#view').innerHTML=`<h1 class="page-title">단어 시험</h1><p class="page-desc">한 단어당 한 행으로 출제합니다. 시험지 전체를 제출하면 틀린 빈칸만 다시 출제합니다.</p><div class="card"><label>학습 범위 <select id="quizDay"><option value="">전체 Day</option>${[...new Set(db.words.map(w=>w.day).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select></label><div class="row" style="margin:20px 0"><label><input type="checkbox" id="shuffle" checked> 무작위 순서</label></div><button class="btn primary" id="startQuizButton">시험 시작</button></div>`;$('#startQuizButton').onclick=beginQuiz;return;}
+ const q=quiz;
+ const cell=(r,i,key)=>{const f=r.fields.find(x=>x.key===key);if(!f)return '<span class="muted">—</span>';if(f.correct)return `<span class="fixed-answer">${esc(f.entered)} ✓</span>`;return `<label class="exam-field">${f.prompt?`<span class="exam-hint">${esc(f.prompt)}</span>`:''}<input type="text" autocomplete="off" spellcheck="false" aria-label="${i+1}번 ${esc(f.label)}" placeholder="${esc(f.label)}" data-row="${i}" data-key="${esc(key)}" value="${esc(f.draft||'')}" ${q.review?'disabled':''}></label>`;};
+ $('#view').innerHTML=`<h1 class="page-title">${q.round===1?'단어 시험지':'오답 시험지 · '+q.round+'회차'}</h1><p class="page-desc">${q.rows.length}개 단어 · 반의어 철자와 뜻은 함께 채점합니다. ${q.round>1?'이미 맞힌 빈칸은 다시 입력하지 않습니다.':''}</p><div class="progress"><div style="width:${Math.round(q.done/q.initial*100)}%"></div></div><form id="answerForm"><div class="card exam-card"><div class="tablewrap"><table class="exam-table"><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?esc(r.prompt):cell(r,i,'main')}</td><td>${r.en?cell(r,i,'main'):esc(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>cell(r,i,f.key)).join('')||'—'}</td><td>${cell(r,i,'ant')}</td><td>${cell(r,i,'antMeaning')}</td></tr>`).join('')}</tbody></table></div></div><div id="feedback" class="feedback" aria-live="polite"></div><div class="row spread"><div class="row"><button type="button" class="btn" id="quitQuizButton">시험 종료</button><button type="button" class="btn" id="exportPdfButton">시험지 PDF 저장</button></div><button type="submit" class="btn primary" id="checkAnswerButton">${q.review?'오답 다시 풀기':'시험지 채점'}</button></div></form>`;
+ $('#answerForm').addEventListener('input',e=>{const el=e.target;if(el.dataset.key)q.rows[Number(el.dataset.row)].fields.find(f=>f.key===el.dataset.key).draft=el.value});
+ $('#answerForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.isComposing){e.preventDefault();const inputs=[...document.querySelectorAll('.exam-field input:not(:disabled)')];inputs[inputs.indexOf(e.target)+1]?.focus();}});
+ $('#answerForm').addEventListener('submit',e=>{e.preventDefault();submitAnswer()});$('#quitQuizButton').onclick=quitQuiz;$('#exportPdfButton').onclick=exportExamPdf;
+ if(q.review){$('#feedback').textContent=`이번 회차 오답 ${q.pending.length}행 · 빨간색 빈칸을 확인하세요.`;$('#feedback').className='feedback bad';document.querySelectorAll('.exam-field input').forEach(el=>el.classList.add('exam-wrong'));}
+}
+function beginQuiz(){
+ const day=$('#quizDay').value;const words=db.words.filter(w=>!day||w.day===day);if(!words.length){alert('출제할 단어가 없습니다.');return;}
+ const incomplete=words.filter(w=>w.antonym&&!String(w.antonymMeaning||'').trim());if(incomplete.length){alert('반의어 뜻이 누락된 단어를 내 단어장에서 수정해 주세요: '+incomplete.map(w=>w.word).join(', '));return;}
+ db.settings.shuffle=$('#shuffle').checked;save();const rows=makeQuestions(day);quiz={rows,day,initial:rows.length,done:0,wrongCount:0,round:1,review:false,pending:[]};render();
+}
+function submitAnswer(){
+ if(!quiz)return;const q=quiz;
+ if(q.review){q.rows=q.pending;q.pending=[];q.round++;q.review=false;q.rows.forEach(r=>r.fields.forEach(f=>{if(!f.correct)f.draft=''}));render();return;}
+ const pending=[];const time=new Date().toISOString();
+ q.rows.forEach(r=>{
+ const active=r.fields.filter(f=>!f.correct);active.forEach(f=>{f.entered=f.draft||'';f.pass=isCorrect(f,f.entered)});
+ const ant=active.filter(f=>f.kind==='antonym');if(ant.length){const pass=ant.every(f=>f.pass);ant.forEach(f=>f.pass=pass);}
+ active.forEach(f=>{f.correct=f.pass;if(f.kind!=='antonym')db.history.push({wordId:r.wordId,word:r.word,kind:f.kind,correct:f.correct,answer:f.entered,time});});
+ if(ant.length)db.history.push({wordId:r.wordId,word:r.word,kind:'antonym',correct:ant.every(f=>f.correct),answer:ant.map(f=>f.entered).join(' / '),time});
+ if(r.fields.every(f=>f.correct))q.done++;else{pending.push(r);q.wrongCount++;}
+ });save();if(!pending.length){finishQuiz();return;}q.pending=pending;q.review=true;render();
+}
+function buildPaperExam(q){
+ // Generate only what is visible as a question, never the ungraded answers or drafts.
+ const given=v=>`<span class="paper-given">${esc(v)}</span>`;
+ const missing='<span class="paper-na">—</span>';
+ const field=(r,key)=>{
+  const f=r.fields.find(x=>x.key===key);
+  if(!f)return missing;
+  if(f.correct)return given(f.entered);
+  return `<div class="paper-field">${f.prompt?`<span class="paper-hint">${esc(f.prompt)}</span>`:''}<span class="paper-line">&nbsp;</span></div>`;
+ };
+ const title=q.round===1?'영단어 시험지':`영단어 오답 시험지 · ${q.round}회차`;
+ const range=q.day||'전체 Day';
+ return `<div class="paper-heading"><h1>${esc(title)}</h1><div class="paper-meta"><span>학습 범위: ${esc(range)} · 총 ${q.rows.length}단어</span><span>이름: __________________　날짜: __________________</span></div><p class="paper-note">빈칸에 답을 쓰세요. 유의어는 영어 철자만, 반의어는 철자와 뜻을 함께 작성하세요.</p></div>
+ <table class="paper-table"><colgroup><col style="width:6%"><col style="width:19%"><col style="width:21%"><col style="width:18%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?given(r.prompt):field(r,'main')}</td><td>${r.en?field(r,'main'):given(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>field(r,f.key)).join('')||missing}</td><td>${field(r,'ant')}</td><td>${field(r,'antMeaning')}</td></tr>`).join('')}</tbody></table>`;
+}
+function exportExamPdf(){
+ if(!quiz||!quiz.rows.length)return;
+ const root=$('#printExam');
+ const originalTitle=document.title;
+ root.innerHTML=buildPaperExam(quiz);
+ document.body.classList.add('printing-exam');
+ document.title=`영단어 시험지 - ${quiz.day||'전체 Day'}${quiz.round>1?' - 오답 '+quiz.round+'회차':''}`;
+ const cleanup=()=>{document.body.classList.remove('printing-exam');root.innerHTML='';document.title=originalTitle;window.removeEventListener('afterprint',cleanup);};
+ window.addEventListener('afterprint',cleanup,{once:true});
+ try{window.print();}catch(e){cleanup();alert('인쇄 창을 열지 못했습니다. 브라우저의 인쇄 기능을 확인해 주세요.');}
+}
+function finishQuiz(){
+ const total=quiz.initial,wrong=quiz.wrongCount;
+ $('#view').innerHTML=`<div class="quiz-shell"><div class="question-card"><div style="font-size:42px">🎉</div><h1>시험 완료!</h1><p class="muted">모든 문제를 정답으로 마쳤습니다.</p><div class="statgrid" style="text-align:left;margin:24px 0"><div class="stat"><b>${total}</b><span>최초 출제 단어</span></div><div class="stat"><b>${wrong}</b><span>오답 행 누적 횟수</span></div><div class="stat"><b>${quiz.done}</b><span>최종 완료 단어</span></div></div><button class="btn primary" onclick="quiz=null;go('quiz')">다시 시험 보기</button> <button class="btn" onclick="quiz=null;go('home')">홈으로</button></div></div>`;
+ quiz=null;
+}
+function quitQuiz(){if(confirm('시험을 종료할까요? 지금까지의 답안 기록은 저장됩니다.')){quiz=null;go('home')}}
+render();
+if(cloud)syncCloud();
+window.addEventListener('online',()=>{if(cloud&&(cloud.dirty||page==='home'))syncCloud()});
+window.addEventListener('focus',()=>{if(cloud&&page==='home'&&!quiz)syncCloud()});
+</script>
+</body>
+</html>
