@@ -53,6 +53,13 @@ input[type=password]{border:1px solid #d6d6d6;border-radius:9px;padding:11px 12p
 }
 .site-footer{margin-top:auto;padding:18px 16px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2px}
 @media print{.site-footer{display:none!important}}
+/* 복수 반의어: 한 쌍의 철자와 뜻을 같은 높이에 배치 */
+.exam-table td.ant-cell,.paper-table td.ant-cell{padding:0}
+.ant-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.ant-pair+.ant-pair{border-top:1px solid #d5dbe3}
+.ant-pair>div{min-width:0;padding:7px 10px;display:flex;flex-direction:column;justify-content:center}
+.ant-pair>div+div{border-left:1px solid #d5dbe3}
+@media print{.paper-table .ant-pair{grid-template-columns:minmax(0,17fr) minmax(0,19fr);break-inside:avoid}.paper-table .ant-pair>div{padding:2.6mm 2mm}.paper-table .ant-pair+.ant-pair,.paper-table .ant-pair>div+div{border-color:#444}}
 </style>
 </head>
 <body>
@@ -155,6 +162,9 @@ function home(){
 function normalizeHeader(h){return String(h||'').toLowerCase().replace(/\s/g,'').replace(/[()（）]/g,'')}
 function findCol(headers,keys,exclude=[]){const hs=headers.map(normalizeHeader);const ok=h=>!exclude.some(k=>h.includes(k));for(const k of keys){const i=hs.findIndex(h=>ok(h)&&h===k);if(i>=0)return i;}for(const k of keys){const i=hs.findIndex(h=>ok(h)&&h.includes(k));if(i>=0)return i;}return -1;}
 function splitItems(v){return String(v||'').split(/[;；,\n、]+/).map(x=>x.trim()).filter(Boolean)}
+// 반의어는 쉼표 순서대로 철자와 뜻을 1:1 대응한다. 빈 항목도 검증한다.
+function splitAntonyms(v){const text=String(v||'').trim();return text?text.split(/[,，;；\n、]/).map(x=>x.trim()):[];}
+function antonymPairs(w){const words=splitAntonyms(w.antonym),meanings=splitAntonyms(w.antonymMeaning);return {valid:words.length===meanings.length&&words.every(Boolean)&&meanings.every(Boolean),pairs:words.map((word,i)=>({word,meaning:meanings[i]||''}))};}
 function dayFromFilename(filename){
  // 파일명 예: Day1.xlsx, Day 01.xlsx, day_2.xlsx, day-3_vocabulary.xlsx, 4일차.xlsx
  const base=String(filename||'').replace(/\.[^.]+$/,'').trim();
@@ -163,17 +173,21 @@ function dayFromFilename(filename){
  if(!m)m=base.match(/^0*(\d+)$/);
  return m?`Day ${Number(m[1])}`:'';
 }
-function parseAntonym(v){
+function parseSingleAntonym(v){
  // 지원 예: opposite: 반대말 / opposite(반대말) / opposite|반대말
  const s=String(v||'').trim();if(!s)return {word:'',meaning:''};
  let m=s.match(/^(.+?)\s*(?:[:：|｜]|\(([^()]*)\))\s*(.*)$/);
  if(m){if(m[2]!==undefined)return {word:m[1].trim(),meaning:m[2].trim()};return {word:m[1].trim(),meaning:m[3].trim()}}
  return {word:s,meaning:''};
 }
+function parseAntonym(v){
+ const parts=splitAntonyms(v).map(parseSingleAntonym);
+ return {word:parts.map(p=>p.word).join(', '),meaning:parts.some(p=>p.meaning)?parts.map(p=>p.meaning).join(', '):''};
+}
 function importPage(){
  $('#view').innerHTML=`<h1 class="page-title">엑셀 단어장 가져오기</h1><p class="page-desc">엑셀 파일(.xlsx, .xls)을 불러와 단어장을 등록합니다. 원본 파일은 변경하지 않습니다.</p>
  <div class="card"><h2>1. 파일 선택</h2><div class="filebox">📄<br><b>엑셀 파일을 선택해 주세요.</b><br><span class="muted small">첫 번째 시트의 첫 행을 열 제목으로 인식합니다.</span><br><input type="file" id="excelFile" accept=".xlsx,.xls"></div><div id="importStatus" class="small muted" style="margin-top:12px"></div></div>
- <div class="card ${importRows.length?'':'hidden'}" id="previewCard"><h2>2. 가져올 데이터 미리보기</h2><div class="notice">열 이름은 자동으로 추정합니다. 반의어의 뜻은 별도 열 <b>반의어 뜻</b>에 넣거나, 반의어 셀에 <b>opposite: 반대말</b> 형식으로 입력해 주세요. 반의어가 있는 행은 반드시 반의어 뜻도 입력해야 시험에 응시할 수 있습니다.</div><div class="tablewrap" id="previewTable"></div><div class="row spread" style="margin-top:16px"><span class="muted small" id="previewCount"></span><button class="btn primary" id="saveImport">단어장에 저장</button></div></div>`;
+ <div class="card ${importRows.length?'':'hidden'}" id="previewCard"><h2>2. 가져올 데이터 미리보기</h2><div class="notice">열 이름은 자동으로 추정합니다. 복수 반의어는 철자와 뜻을 각각 쉼표로 구분하고 같은 순서로 입력하세요. 예: <b>decrease, decline</b> / <b>감소하다, 줄어들다</b>. 뜻을 한 항목에 여러 개 허용하려면 슬래시(/)를 사용하세요. 반의어 셀에 <b>opposite: 반대말</b> 형식도 사용할 수 있습니다.</div><div class="tablewrap" id="previewTable"></div><div class="row spread" style="margin-top:16px"><span class="muted small" id="previewCount"></span><button class="btn primary" id="saveImport">단어장에 저장</button></div></div>`;
  $('#excelFile').onchange=readExcel;
  if(importRows.length)showPreview();
 }
@@ -212,6 +226,7 @@ function showPreview(){
    importRows[i][field]=field==='synonyms'?splitItems(el.value):el.value.trim();
   });
   const valid=importRows.filter(w=>w.word&&w.meaning);
+  const bad=valid.filter(w=>!antonymPairs(w).valid);if(bad.length){alert('반의어 철자와 뜻의 개수 및 빈 항목을 확인하세요: '+bad.map(w=>w.word).join(', '));return;}
   const key=w=>w.day.trim().toLowerCase()+'|'+w.word.trim().toLowerCase();
   const existing=new Set(db.words.map(key));
   const fresh=valid.filter(w=>{const k=key(w);if(existing.has(k))return false;existing.add(k);return true});
@@ -228,8 +243,8 @@ function wordsPage(){
  <label class="small">표제어<input id="editWord" type="text" value="${esc(editing.word)}" required style="width:100%"></label>
  <label class="small">뜻<input id="editMeaning" type="text" value="${esc(editing.meaning)}" required style="width:100%"></label>
  <label class="small">유의어 (쉼표로 구분)<input id="editSynonyms" type="text" value="${esc(editing.synonyms.join(', '))}" style="width:100%"></label>
- <label class="small">반의어 영어<input id="editAntonym" type="text" value="${esc(editing.antonym)}" style="width:100%"></label>
- <label class="small">반의어 뜻<input id="editAntonymMeaning" type="text" value="${esc(editing.antonymMeaning)}" style="width:100%"></label>
+ <label class="small">반의어 영어 (쉼표로 구분)<input id="editAntonym" type="text" value="${esc(editing.antonym)}" style="width:100%"></label>
+ <label class="small">반의어 뜻 (철자와 같은 순서, 쉼표로 구분)<input id="editAntonymMeaning" type="text" value="${esc(editing.antonymMeaning)}" style="width:100%"></label>
  <div class="row" style="grid-column:1/-1"><button class="btn primary" type="submit">수정 내용 저장</button><button class="btn" type="button" id="cancelEdit">취소</button></div>
  </form></div>`:''}
  <div class="card"><div class="row spread"><b>등록된 단어 ${db.words.length}개</b><div class="row"><button class="btn" onclick="go('import')">엑셀 추가</button><button class="btn danger" onclick="clearWords()">전체 삭제</button></div></div>
@@ -240,6 +255,7 @@ function wordsPage(){
 function startEditWord(id){editingWordId=id;render()}
 function saveWordEdit(e){
  e.preventDefault();const w=db.words.find(x=>x.id===editingWordId);if(!w)return;
+ const candidate={antonym:$('#editAntonym').value.trim(),antonymMeaning:$('#editAntonymMeaning').value.trim()};if(!antonymPairs(candidate).valid){alert('반의어 철자와 뜻의 개수가 같아야 하며 빈 항목은 없어야 합니다.');return;}
  w.day=$('#editDay').value.trim();w.word=$('#editWord').value.trim();w.meaning=$('#editMeaning').value.trim();w.synonyms=splitItems($('#editSynonyms').value);w.antonym=$('#editAntonym').value.trim();w.antonymMeaning=$('#editAntonymMeaning').value.trim();
  save();editingWordId=null;render();
 }
@@ -261,17 +277,21 @@ function makeQuestions(day=''){
  const en=Math.random()<.5;
  const fields=[{key:'main',kind:'meaning',label:en?'한국어 뜻':'표제어',answer:en?w.meaning:w.word,prompt:''}];
  (w.synonyms||[]).forEach((v,i)=>fields.push({key:'syn'+i,kind:'synonym',label:'유의어',answer:v,prompt:mask(v)}));
- if(w.antonym){fields.push({key:'ant',kind:'antonym',label:'반의어 철자',answer:w.antonym,prompt:mask(w.antonym)});fields.push({key:'antMeaning',kind:'antonym',label:'반의어 뜻',answer:w.antonymMeaning,prompt:''});}
+ antonymPairs(w).pairs.forEach((pair,i)=>{fields.push({key:'ant'+i,kind:'antonym',pair:i,part:'word',label:'반의어 '+(i+1)+' 철자',answer:pair.word,prompt:mask(pair.word)});fields.push({key:'antMeaning'+i,kind:'antonym',pair:i,part:'meaning',label:'반의어 '+(i+1)+' 뜻',answer:pair.meaning,prompt:''});});
  return {wordId:w.id,word:w.word,day:w.day,en,prompt:en?w.word:w.meaning,fields};
  });
  if(db.settings.shuffle)for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}return rows;
 }
 function startQuiz(){go('quiz')}
+function renderAntonymPairs(r,renderField,missing){
+ const pairs=r.fields.filter(f=>f.kind==='antonym'&&f.part==='word');
+ return pairs.length?pairs.map(f=>`<div class="ant-pair"><div>${renderField(f.key)}</div><div>${renderField('antMeaning'+f.pair)}</div></div>`).join(''):missing;
+}
 function quizPage(){
  if(!quiz){$('#view').innerHTML=`<h1 class="page-title">단어 시험</h1><p class="page-desc">한 단어당 한 행으로 출제합니다. 시험지 전체를 제출하면 틀린 빈칸만 다시 출제합니다.</p><div class="card"><label>학습 범위 <select id="quizDay"><option value="">전체 Day</option>${[...new Set(db.words.map(w=>w.day).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select></label><div class="row" style="margin:20px 0"><label><input type="checkbox" id="shuffle" checked> 무작위 순서</label></div><button class="btn primary" id="startQuizButton">시험 시작</button></div>`;$('#startQuizButton').onclick=beginQuiz;return;}
  const q=quiz;
  const cell=(r,i,key)=>{const f=r.fields.find(x=>x.key===key);if(!f)return '<span class="muted">—</span>';if(f.correct)return `<span class="fixed-answer">${esc(f.entered)} ✓</span>`;return `<label class="exam-field">${f.prompt?`<span class="exam-hint">${esc(f.prompt)}</span>`:''}<input type="text" autocomplete="off" spellcheck="false" aria-label="${i+1}번 ${esc(f.label)}" placeholder="${esc(f.label)}" data-row="${i}" data-key="${esc(key)}" value="${esc(f.draft||'')}" ${q.review?'disabled':''}></label>`;};
- $('#view').innerHTML=`<h1 class="page-title">${q.round===1?'단어 시험지':'오답 시험지 · '+q.round+'회차'}</h1><p class="page-desc">${q.rows.length}개 단어 · 반의어 철자와 뜻은 함께 채점합니다. ${q.round>1?'이미 맞힌 빈칸은 다시 입력하지 않습니다.':''}</p><div class="progress"><div style="width:${Math.round(q.done/q.initial*100)}%"></div></div><form id="answerForm"><div class="card exam-card"><div class="tablewrap"><table class="exam-table"><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?esc(r.prompt):cell(r,i,'main')}</td><td>${r.en?cell(r,i,'main'):esc(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>cell(r,i,f.key)).join('')||'—'}</td><td>${cell(r,i,'ant')}</td><td>${cell(r,i,'antMeaning')}</td></tr>`).join('')}</tbody></table></div></div><div id="feedback" class="feedback" aria-live="polite"></div><div class="row spread"><div class="row"><button type="button" class="btn" id="quitQuizButton">시험 종료</button><button type="button" class="btn" id="exportPdfButton">시험지 PDF 저장</button></div><button type="submit" class="btn primary" id="checkAnswerButton">${q.review?'오답 다시 풀기':'시험지 채점'}</button></div></form>`;
+ $('#view').innerHTML=`<h1 class="page-title">${q.round===1?'단어 시험지':'오답 시험지 · '+q.round+'회차'}</h1><p class="page-desc">${q.rows.length}개 단어 · 반의어 철자와 뜻은 함께 채점합니다. ${q.round>1?'이미 맞힌 빈칸은 다시 입력하지 않습니다.':''}</p><div class="progress"><div style="width:${Math.round(q.done/q.initial*100)}%"></div></div><form id="answerForm"><div class="card exam-card"><div class="tablewrap"><table class="exam-table"><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?esc(r.prompt):cell(r,i,'main')}</td><td>${r.en?cell(r,i,'main'):esc(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>cell(r,i,f.key)).join('')||'—'}</td><td colspan="2" class="ant-cell">${renderAntonymPairs(r,key=>cell(r,i,key),'—')}</td></tr>`).join('')}</tbody></table></div></div><div id="feedback" class="feedback" aria-live="polite"></div><div class="row spread"><div class="row"><button type="button" class="btn" id="quitQuizButton">시험 종료</button><button type="button" class="btn" id="exportPdfButton">시험지 PDF 저장</button></div><button type="submit" class="btn primary" id="checkAnswerButton">${q.review?'오답 다시 풀기':'시험지 채점'}</button></div></form>`;
  $('#answerForm').addEventListener('input',e=>{const el=e.target;if(el.dataset.key)q.rows[Number(el.dataset.row)].fields.find(f=>f.key===el.dataset.key).draft=el.value});
  $('#answerForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.isComposing){e.preventDefault();const inputs=[...document.querySelectorAll('.exam-field input:not(:disabled)')];inputs[inputs.indexOf(e.target)+1]?.focus();}});
  $('#answerForm').addEventListener('submit',e=>{e.preventDefault();submitAnswer()});$('#quitQuizButton').onclick=quitQuiz;$('#exportPdfButton').onclick=exportExamPdf;
@@ -279,7 +299,7 @@ function quizPage(){
 }
 function beginQuiz(){
  const day=$('#quizDay').value;const words=db.words.filter(w=>!day||w.day===day);if(!words.length){alert('출제할 단어가 없습니다.');return;}
- const incomplete=words.filter(w=>w.antonym&&!String(w.antonymMeaning||'').trim());if(incomplete.length){alert('반의어 뜻이 누락된 단어를 내 단어장에서 수정해 주세요: '+incomplete.map(w=>w.word).join(', '));return;}
+ const incomplete=words.filter(w=>!antonymPairs(w).valid);if(incomplete.length){alert('반의어 철자와 뜻의 개수가 다르거나 빈 항목이 있습니다. 내 단어장에서 수정해 주세요: '+incomplete.map(w=>w.word).join(', '));return;}
  db.settings.shuffle=$('#shuffle').checked;save();const rows=makeQuestions(day);quiz={rows,day,initial:rows.length,done:0,wrongCount:0,round:1,review:false,pending:[]};render();
 }
 function submitAnswer(){
@@ -288,9 +308,10 @@ function submitAnswer(){
  const pending=[];const time=new Date().toISOString();
  q.rows.forEach(r=>{
  const active=r.fields.filter(f=>!f.correct);active.forEach(f=>{f.entered=f.draft||'';f.pass=isCorrect(f,f.entered)});
- const ant=active.filter(f=>f.kind==='antonym');if(ant.length){const pass=ant.every(f=>f.pass);ant.forEach(f=>f.pass=pass);}
+ const groups=new Map();active.filter(f=>f.kind==='antonym').forEach(f=>{if(!groups.has(f.pair))groups.set(f.pair,[]);groups.get(f.pair).push(f);});
+ groups.forEach(pair=>{const pass=pair.length===2&&pair.every(f=>f.pass);pair.forEach(f=>f.pass=pass);});
  active.forEach(f=>{f.correct=f.pass;if(f.kind!=='antonym')db.history.push({wordId:r.wordId,word:r.word,kind:f.kind,correct:f.correct,answer:f.entered,time});});
- if(ant.length)db.history.push({wordId:r.wordId,word:r.word,kind:'antonym',correct:ant.every(f=>f.correct),answer:ant.map(f=>f.entered).join(' / '),time});
+ groups.forEach(pair=>db.history.push({wordId:r.wordId,word:r.word,kind:'antonym',correct:pair.every(f=>f.correct),answer:pair.map(f=>f.entered).join(' / '),time}));
  if(r.fields.every(f=>f.correct))q.done++;else{pending.push(r);q.wrongCount++;}
  });save();if(!pending.length){finishQuiz();return;}q.pending=pending;q.review=true;render();
 }
@@ -307,7 +328,7 @@ function buildPaperExam(q){
  const title=q.round===1?'영단어 시험지':`영단어 오답 시험지 · ${q.round}회차`;
  const range=q.day||'전체 Day';
  return `<div class="paper-heading"><h1>${esc(title)}</h1><div class="paper-meta"><span>학습 범위: ${esc(range)} · 총 ${q.rows.length}단어</span><span>이름: __________________　날짜: __________________</span></div><p class="paper-note">빈칸에 답을 쓰세요. 유의어는 영어 철자만, 반의어는 철자와 뜻을 함께 작성하세요.</p></div>
- <table class="paper-table"><colgroup><col style="width:6%"><col style="width:19%"><col style="width:21%"><col style="width:18%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?given(r.prompt):field(r,'main')}</td><td>${r.en?field(r,'main'):given(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>field(r,f.key)).join('')||missing}</td><td>${field(r,'ant')}</td><td>${field(r,'antMeaning')}</td></tr>`).join('')}</tbody></table>`;
+ <table class="paper-table"><colgroup><col style="width:6%"><col style="width:19%"><col style="width:21%"><col style="width:18%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th rowspan="2">번호</th><th rowspan="2">표제어</th><th rowspan="2">뜻</th><th rowspan="2">유의어</th><th colspan="2">반의어 (한 묶음)</th></tr><tr><th>철자</th><th>뜻</th></tr></thead><tbody>${q.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.en?given(r.prompt):field(r,'main')}</td><td>${r.en?field(r,'main'):given(r.prompt)}</td><td>${r.fields.filter(f=>f.kind==='synonym').map(f=>field(r,f.key)).join('')||missing}</td><td colspan="2" class="ant-cell">${renderAntonymPairs(r,key=>field(r,key),missing)}</td></tr>`).join('')}</tbody></table>`;
 }
 function exportExamPdf(){
  if(!quiz||!quiz.rows.length)return;
